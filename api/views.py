@@ -273,6 +273,8 @@ class ServerLogQueryView(APIView):
 
 # Last source created
 class LastLogPerSourceView(APIView):
+    permission_classes = [Authenticated]
+    authentication_classes = [TokenAuthentication]
 
     def get(self, request):
 

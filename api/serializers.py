@@ -18,6 +18,8 @@ class SignInSerializer(serializers.Serializer):
 class SignResponseSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
+    first_name = serializers.CharField(required=False, allow_blank=True, default="")
+    last_name = serializers.CharField(required=False, allow_blank=True, default="")
     token = serializers.CharField()
 
 class UserSerializer(serializers.ModelSerializer):

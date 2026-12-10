@@ -200,9 +200,12 @@ class SamlExchangeView(APIView):
             return Response({"error": "User not found"}, status=status.HTTP_403_FORBIDDEN)
 
         token, _ = Token.objects.get_or_create(user=user)
+        full_name = f"{user.first_name} {user.last_name}".strip()
         response_payload = {
             "id": user.id,
-            "name": user.first_name or user.email,
+            "name": full_name or user.email,
+            "first_name": user.first_name,
+            "last_name": user.last_name,
             "token": token.key,
         }
         return Response(SignResponseSerializer(response_payload).data, status=status.HTTP_200_OK)
