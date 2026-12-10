@@ -60,7 +60,7 @@ services:
         max-size: "10m"
         max-file: "1"
     environment:
-      - PRODUCTION=0
+      - PRODUCTION=1
     expose:
       - 8000
     depends_on:
