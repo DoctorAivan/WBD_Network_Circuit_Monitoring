@@ -30,7 +30,7 @@ services:
       - 6379:6379
 
   nginx:
-    image: nginx:alpine
+    image: nginx:1.30.7-alpine
     container_name: wbd_logs_tracking_nginx
     restart: always
     logging:

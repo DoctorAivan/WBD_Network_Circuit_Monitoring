@@ -15,6 +15,12 @@ from api.views import (
     SignInView,
     LogoutInView
 )
+from api.saml_views import (
+    SamlMetadataView,
+    SamlLoginView,
+    SamlAcsView,
+    SamlExchangeView,
+)
 
 router = SimpleRouter(trailing_slash=False)
 router.register(r'user', UserViewSet, basename='user')
@@ -32,5 +38,10 @@ urlpatterns = [
     path('sign-up', SignUpView.as_view(), name='sign-up'),
     path('sign-in', SignInView.as_view(), name='sign-in'),
     path('logout', LogoutInView.as_view(), name='logout'),
+
+    path('saml/metadata/', SamlMetadataView.as_view(), name='saml-metadata'),
+    path('saml/login/', SamlLoginView.as_view(), name='saml-login'),
+    path('saml/acs/', SamlAcsView.as_view(), name='saml-acs'),
+    path('saml/exchange/', SamlExchangeView.as_view(), name='saml-exchange'),
 
 ]

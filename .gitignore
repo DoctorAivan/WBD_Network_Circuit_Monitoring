@@ -5,7 +5,9 @@ __pycache__/
 json/*
 **/.DS_Store
 logs/*
+certs/*
 config.txt
 log_uploader.log
 post_to_api.backup.sh
 post_to_api.sh
+post_tmp.sh

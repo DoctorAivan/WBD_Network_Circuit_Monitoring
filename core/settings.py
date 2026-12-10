@@ -213,3 +213,21 @@ else:
             'rest_framework.authentication.TokenAuthentication',
         ),
     }
+
+# Okta SAML 2.0 Configuration
+FRONTEND_URL = os.environ.get(
+    'FRONTEND_URL',
+    'https://circuits-status.net.wbd.com' if PRODUCTION == '1' else 'http://localhost:5173',
+)
+SAML_SP_ENTITY_ID = os.environ.get(
+    'SAML_SP_ENTITY_ID',
+    'https://circuits-status.net.wbd.com/api/saml/metadata/',
+)
+SAML_SP_ACS_URL = os.environ.get(
+    'SAML_SP_ACS_URL',
+    'https://circuits-status.net.wbd.com/api/saml/acs/',
+)
+OKTA_IDP_ENTITY_ID = os.environ.get('OKTA_IDP_ENTITY_ID', '')
+OKTA_SSO_URL = os.environ.get('OKTA_SSO_URL', '')
+OKTA_X509_CERT = os.environ.get('OKTA_X509_CERT', '')
+SAML_STRICT = PRODUCTION == '1'
