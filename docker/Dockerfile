@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxmlsec1-dev \
     libxmlsec1-openssl \
     && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir -r requirements.txt gunicorn gevent
+    && pip install --no-cache-dir -r requirements.txt gunicorn gevent packaging
 
 EXPOSE 8000
 
