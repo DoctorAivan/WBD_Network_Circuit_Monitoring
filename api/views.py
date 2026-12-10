@@ -297,10 +297,28 @@ class LastLogPerSourceView(APIView):
         if last_log and last_log.timestamp:
             is_db_aware = dj_timezone.is_aware(last_log.timestamp)
 
-        if last_log and last_log.timestamp:
-            limit_time = last_log.timestamp - timedelta(hours=1)
-        else:
-            limit_time = (dj_timezone.now() if is_db_aware else datetime.utcnow()) - timedelta(hours=1)
+        reference_time = (
+            last_log.timestamp
+            if (last_log and last_log.timestamp)
+            else (dj_timezone.now() if is_db_aware else datetime.utcnow())
+        )
+        limit_time = reference_time - timedelta(hours=1)
+        history_window_start = reference_time - timedelta(hours=24)
+        history_limit = 20
+
+        recent_logs = (
+            ServerLog.objects
+            .filter(timestamp__gte=history_window_start)
+            .values("source_host", "circuit_id", "timestamp", "min_value")
+            .order_by("source_host", "circuit_id", "-timestamp")
+        )
+
+        logs_by_pair = {}
+        for row in recent_logs:
+            pair_key = (row["source_host"], row["circuit_id"])
+            pair_list = logs_by_pair.setdefault(pair_key, [])
+            if len(pair_list) < history_limit:
+                pair_list.append(row)
 
         logs_data = []
         worker_count = 0
@@ -321,8 +339,29 @@ class LastLogPerSourceView(APIView):
                 status_name = "protected"
                 protected_count += 1
 
+            pair_logs = list(reversed(logs_by_pair.get((log.source_host, log.circuit_id), [])))
+            history_items = []
+            for row in pair_logs:
+                row_status = "worker" if row["min_value"] <= log.circuit.range_down else "protected"
+                history_items.append({
+                    "time": row["timestamp"].strftime("%H:%M"),
+                    "min_value": row["min_value"],
+                    "status_name": row_status,
+                })
+
+            if status_name == "down":
+                if len(history_items) >= history_limit:
+                    history_items = history_items[-(history_limit - 1):]
+                while len(history_items) < history_limit:
+                    history_items.append({
+                        "time": reference_time.strftime("%H:%M"),
+                        "min_value": None,
+                        "status_name": "down",
+                    })
+
             log_serialized["status_name"] = status_name
             log_serialized["status"] = (status_name == "protected")
+            log_serialized["history"] = history_items
             logs_data.append(log_serialized)
 
         last_updated_time = max(
