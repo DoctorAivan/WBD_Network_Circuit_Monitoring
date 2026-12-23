@@ -81,6 +81,8 @@ else:
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
+
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -91,6 +93,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework',
     'rest_framework.authtoken',
+    'channels',
 
     'api',
 ]
@@ -124,6 +127,16 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'core.wsgi.application'
+ASGI_APPLICATION = 'core.asgi.application'
+
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            'hosts': ['redis://wbd_logs_tracking_redis:6379/1'],
+        },
+    },
+}
 
 
 # Database
@@ -231,3 +244,16 @@ OKTA_IDP_ENTITY_ID = os.environ.get('OKTA_IDP_ENTITY_ID', '')
 OKTA_SSO_URL = os.environ.get('OKTA_SSO_URL', '')
 OKTA_X509_CERT = os.environ.get('OKTA_X509_CERT', '')
 SAML_STRICT = PRODUCTION == '1'
+
+# Email Configuration (Corporate SMTP Relay)
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.tweis.net')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 25))
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'False').lower() in ('true', '1', 't')
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', 10))
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'circuits-status@wbd.com')
+ALERT_EMAIL_RECIPIENTS = [
+    email.strip() for email in os.environ.get('ALERT_EMAIL_RECIPIENTS', '').split(',') if email.strip()
+]

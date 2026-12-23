@@ -13,6 +13,7 @@ from django.contrib.auth import authenticate, login, logout
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import views, status, viewsets
+from rest_framework.decorators import action
 
 from rest_framework.authtoken.models import Token
 from rest_framework.authentication import TokenAuthentication
@@ -21,7 +22,7 @@ from core.permissions import Authenticated, Visitors
 
 from datetime import datetime, timezone
 
-from api.models import Group, Circuit, ServerLog
+from api.models import Group, Circuit, ServerLog, CircuitNotification
 from api.serializers import (
     SignInSerializer,
     SignUpSerializer,
@@ -31,8 +32,10 @@ from api.serializers import (
     CircuitSerializer,
     CircuitViewSetSerializer,
     ServerLogSerializer,
-    ServerLogChartSerializer
+    ServerLogChartSerializer,
+    CircuitNotificationSerializer,
 )
+from api.services.alert_service import evaluate_circuit_alerts_fun
 
 #       #       #       #       #       #       #       #       #       #       #       #
 
@@ -56,6 +59,36 @@ class GroupViewSet(viewsets.ModelViewSet):
 class CircuitViewSet(viewsets.ModelViewSet):
     serializer_class = CircuitViewSetSerializer
     queryset = Circuit.objects.all()
+
+
+# Circuit Notification ViewSet
+class CircuitNotificationViewSet(viewsets.ModelViewSet):
+    permission_classes = [Authenticated]
+    authentication_classes = [TokenAuthentication]
+    serializer_class = CircuitNotificationSerializer
+    queryset = CircuitNotification.objects.select_related("circuit").all()
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()[:25]
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=["delete"])
+    def clear(self, request):
+        CircuitNotification.objects.all().delete()
+        return Response({"status": "cleared"}, status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=False, methods=["post"])
+    def mark_all_read(self, request):
+        CircuitNotification.objects.all().update(read=True)
+        return Response({"status": "updated"}, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["post"])
+    def read(self, request, pk=None):
+        notification = self.get_object()
+        notification.read = True
+        notification.save()
+        return Response({"status": "marked as read"}, status=status.HTTP_200_OK)
 
 #       #       #       #       #       #       #       #       #       #       #       #
 
@@ -113,6 +146,7 @@ class LogIngestView(APIView):
         # Inserción masiva con ignore_conflicts para evitar duplicados
         if logs_to_create:
             ServerLog.objects.bulk_create(logs_to_create, ignore_conflicts=True)
+            evaluate_circuit_alerts_fun(logs_to_create)
             print(f"✅ Rows insert success")
 
         return Response(
@@ -326,6 +360,7 @@ class LastLogPerSourceView(APIView):
         worker_count = 0
         protected_count = 0
         down_count = 0
+        point_to_point_count = 0
 
         for log in logs_list:
             log_serialized = ServerLogSerializer(log).data
@@ -334,6 +369,9 @@ class LastLogPerSourceView(APIView):
             if log.timestamp and log.timestamp < limit_time:
                 status_name = "down"
                 down_count += 1
+            elif log.circuit.circuit_type == "point_to_point":
+                status_name = "point_to_point"
+                point_to_point_count += 1
             elif log.min_value <= log.circuit.range_down:
                 status_name = "worker"
                 worker_count += 1
@@ -377,6 +415,7 @@ class LastLogPerSourceView(APIView):
             'totals': {
                 'worker': worker_count,
                 'protected': protected_count,
+                'point_to_point': point_to_point_count,
                 'down': down_count
             }
         }

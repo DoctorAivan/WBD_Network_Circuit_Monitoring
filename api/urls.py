@@ -10,6 +10,7 @@ from api.views import (
     UserViewSet,
     GroupViewSet,
     CircuitViewSet,
+    CircuitNotificationViewSet,
 
     SignUpView,
     SignInView,
@@ -26,6 +27,7 @@ router = SimpleRouter(trailing_slash=False)
 router.register(r'user', UserViewSet, basename='user')
 router.register(r'group', GroupViewSet, basename='group')
 router.register(r'circuit', CircuitViewSet, basename='circuit')
+router.register(r'notifications', CircuitNotificationViewSet, basename='notifications')
 
 urlpatterns = [
 
