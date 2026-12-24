@@ -31,6 +31,25 @@ def _broadcast_notification_fun(notification):
         logger.error(f"Error broadcasting circuit notification via WebSocket: {exc}")
 
 
+def broadcast_logs_updated_fun(inserted_count):
+    try:
+        channel_layer = get_channel_layer()
+        if not channel_layer:
+            return
+        async_to_sync(channel_layer.group_send)(
+            "circuit_notifications",
+            {
+                "type": "send_circuit_notification",
+                "payload": {
+                    "event": "logs_updated",
+                    "inserted": inserted_count,
+                },
+            },
+        )
+    except Exception as exc:
+        logger.error(f"Error broadcasting logs_updated via WebSocket: {exc}")
+
+
 def _can_send_email_fun(state, now_time):
     if not state.last_email_sent_at:
         return True

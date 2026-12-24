@@ -35,7 +35,7 @@ from api.serializers import (
     ServerLogChartSerializer,
     CircuitNotificationSerializer,
 )
-from api.services.alert_service import evaluate_circuit_alerts_fun
+from api.services.alert_service import evaluate_circuit_alerts_fun, broadcast_logs_updated_fun
 
 #       #       #       #       #       #       #       #       #       #       #       #
 
@@ -147,6 +147,7 @@ class LogIngestView(APIView):
         if logs_to_create:
             ServerLog.objects.bulk_create(logs_to_create, ignore_conflicts=True)
             evaluate_circuit_alerts_fun(logs_to_create)
+            broadcast_logs_updated_fun(len(logs_to_create))
             print(f"✅ Rows insert success")
 
         return Response(
