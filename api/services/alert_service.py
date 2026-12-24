@@ -185,21 +185,23 @@ def evaluate_circuit_alerts_fun(logs_batch):
                         )
                 else:
                     if state.current_status == "protected":
+                        was_alert_active = state.alert_active
                         state.current_status = "worker"
                         state.status_since = log_ts
                         state.alert_active = False
-                        _dispatch_alert_fun(
-                            state=state,
-                            circuit=circuit,
-                            source_host=source_host,
-                            event_type="recovery",
-                            title="Circuit Restored to Worker Mode",
-                            message=(
-                                f"Circuit {circuit.target_host} ({source_host}) returned from protected mode "
-                                f"to worker mode (min: {log_item.min_value} ms, threshold: {circuit.range_down} ms)."
-                            ),
-                            now_time=now_time,
-                        )
+                        if was_alert_active:
+                            _dispatch_alert_fun(
+                                state=state,
+                                circuit=circuit,
+                                source_host=source_host,
+                                event_type="recovery",
+                                title="Circuit Restored to Worker Mode",
+                                message=(
+                                    f"Circuit {circuit.target_host} ({source_host}) returned from protected mode "
+                                    f"to worker mode (min: {log_item.min_value} ms, threshold: {circuit.range_down} ms)."
+                                ),
+                                now_time=now_time,
+                            )
                     else:
                         state.current_status = "worker"
 
